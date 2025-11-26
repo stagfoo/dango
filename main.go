@@ -8,20 +8,8 @@ import (
 
 	internal "dango/internal"
 
-	tea "github.com/charmbracelet/bubbletea"
 	"github.com/pelletier/go-toml"
 )
-
-type model struct {
-	choices  []string
-	cursor   int
-	selected map[int]struct{}
-	quitting string
-}
-
-var ViewName string
-var Message string
-var PreviousSelection string = ""
 
 func main() {
 	ensureDBExists()
@@ -35,15 +23,11 @@ func main() {
 
 	switch command {
 	case "stick":
-		ViewName = "pickup"
 		files := readInput()
-		MyProgram := tea.NewProgram(initialModel(files))
-		internal.ViewDBItems(MyProgram)
+		internal.ViewDBItems(files)
 	case "stuck":
-		ViewName = "list"
 		db := internal.ViewDB(internal.Path)
-		MyProgram := tea.NewProgram(initialModel(db.Items))
-		internal.ViewDBItems(MyProgram)
+		internal.ViewDBItems(db.Items)
 	case "drop":
 		internal.RemoveAllItems()
 	case "serve":
@@ -103,101 +87,3 @@ func readInput() []string {
 	return input
 }
 
-func initialModel(choices []string) model {
-	selected := make(map[int]struct{})
-	for cursor, choice := range choices {
-		if choice != "" {
-			if internal.FindInDB(choice) != "" {
-				selected[cursor] = struct{}{}
-			}
-		}
-	}
-	return model{
-		choices:  choices,
-		selected: selected,
-	}
-}
-
-func (m model) Init() tea.Cmd {
-	ViewName = "pickup"
-	return nil
-}
-
-func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	// This is keypress message there are other message types in bubbletea
-	case tea.KeyMsg:
-		switch msg.String() {
-		case "c":
-			_, ok := m.selected[m.cursor]
-			if ok {
-				tea.Println(m.selected[m.cursor])
-				internal.CopyToClipboard(m.choices[m.cursor])
-				return m, tea.Quit
-			}
-		// These keys should exit the program.
-		case "q":
-			return m, tea.Quit
-
-		// The "up" and "k" keys move the cursor up
-		case "up", "k":
-			if m.cursor > 0 {
-				m.cursor--
-			}
-			Message = ""
-
-		// The "down" and "j" keys move the cursor down
-		case "down", "j":
-			if m.cursor < len(m.choices)-1 {
-				m.cursor++
-			}
-			Message = ""
-
-			//  The "enter" key and the spacebar (a literal space) toggle
-			//  the selected state for the item that the cursor is pointing at.
-		case "enter", " ":
-			_, ok := m.selected[m.cursor]
-			if ok {
-				internal.RemoveFromDB(m.choices[m.cursor])
-				delete(m.selected, m.cursor)
-				Message = "Removed"
-			} else {
-				internal.AddToDB(m.choices[m.cursor])
-				m.selected[m.cursor] = struct{}{}
-				Message = "Picked up"
-			}
-		}
-	}
-
-	return m, nil
-}
-
-func (m model) View() string {
-	// The header
-	s := "[space] to add/remove.\n"
-	s += "c to copy.\n"
-	s += "q to close.\n\n"
-
-	// Iterate over our choices
-	for i, choice := range m.choices {
-
-		// Is the cursor pointing at this choice?
-		cursor := " " // no cursor
-		if m.cursor == i {
-			cursor = ">" // cursor!
-		}
-
-		// Is this choice selected?
-		checked := "✨" // not selected
-		if _, ok := m.selected[i]; ok {
-			checked = "🍡" // selected!
-		}
-
-		// Render the row
-		s += fmt.Sprintf("%s [%s] %s\n", cursor, checked, choice)
-	}
-	s += "\n"
-	s += Message
-	// Send the UI for rendering
-	return s
-}

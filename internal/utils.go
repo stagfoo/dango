@@ -5,9 +5,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-
 	"strings"
 
+	"github.com/charmbracelet/bubbles/list"
 	tea "github.com/charmbracelet/bubbletea"
 )
 
@@ -112,14 +112,28 @@ func CopyToClipboard(text string) error {
 	return cmd.Run()
 }
 
-func ViewDBItems(program *tea.Program) []string {
+func ViewDBItems(items []string) {
+	const defaultWidth = 20
 
-	_, runError := program.Run()
-	if runError != nil {
-		fmt.Printf("Error running program: %s\n", runError)
+	listItems := make([]list.Item, len(items))
+	for i, item := range items {
+		listItems[i] = Item(item)
 	}
 
-	return ViewDB(Path).Items
+	l := list.New(listItems, ItemDelegate{}, defaultWidth, ListHeight)
+	l.Title = "Dango"
+	l.SetShowStatusBar(false)
+	l.SetFilteringEnabled(true)
+	l.Styles.Title = TitleStyle
+	l.Styles.PaginationStyle = PaginationStyle
+	l.Styles.HelpStyle = HelpStyle
+
+	m := Model{List: l}
+
+	if _, err := tea.NewProgram(m).Run(); err != nil {
+		fmt.Println("Error running program:", err)
+		os.Exit(1)
+	}
 }
 
 func HasInputFromPipe() bool {
