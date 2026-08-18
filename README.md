@@ -44,12 +44,20 @@ space is add (🍡) and remove (✨)
 
 
 ## Issues
-- currently uses `pbclip` instead of piping
 - No tests
+- keyboard shortcut inconsistency
 
 ## Example usage
 
 migrating a pull request template
+
+```
+nvim $(dango serve | fzf)
+
+```
+
+
+
 
 ```
 $ dango stick
